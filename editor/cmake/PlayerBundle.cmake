@@ -17,20 +17,27 @@ if(NOT IS_DIRECTORY "${MONO_ETC}/mono")
 endif()
 file(COPY "${MONO_ETC}/mono" DESTINATION "${destination}/runtime/mono/etc")
 file(GLOB mono_helpers "${MONO_LIB}/*MonoPosixHelper*.so*" "${MONO_LIB}/*mono-native*.so*"
+    "${MONO_LIB}/*MonoPosixHelper*.dylib" "${MONO_LIB}/*mono-native*.dylib"
     "${MONO_BIN}/*MonoPosixHelper*.dll" "${MONO_LIB}/*MonoPosixHelper*.dll")
 if(mono_helpers)
     file(COPY ${mono_helpers} DESTINATION "${destination}/runtime/mono/lib" FOLLOW_SYMLINK_CHAIN)
 endif()
-set(CMAKE_GET_RUNTIME_DEPENDENCIES_TOOL objdump)
-set(CMAKE_GET_RUNTIME_DEPENDENCIES_COMMAND "${OBJDUMP}")
-if(WIN32)
-    set(CMAKE_GET_RUNTIME_DEPENDENCIES_PLATFORM windows+pe)
+if(APPLE)
+    set(CMAKE_GET_RUNTIME_DEPENDENCIES_PLATFORM darwin+macho)
+    set(CMAKE_GET_RUNTIME_DEPENDENCIES_TOOL otool)
+    set(system_libraries "^/System/Library/" "^/usr/lib/")
 else()
-    set(CMAKE_GET_RUNTIME_DEPENDENCIES_PLATFORM linux+elf)
+    set(CMAKE_GET_RUNTIME_DEPENDENCIES_TOOL objdump)
+    set(CMAKE_GET_RUNTIME_DEPENDENCIES_COMMAND "${OBJDUMP}")
+    if(WIN32)
+        set(CMAKE_GET_RUNTIME_DEPENDENCIES_PLATFORM windows+pe)
+    else()
+        set(CMAKE_GET_RUNTIME_DEPENDENCIES_PLATFORM linux+elf)
+    endif()
 endif()
 file(GET_RUNTIME_DEPENDENCIES EXECUTABLES "${PLAYER}" LIBRARIES ${mono_helpers}
     DIRECTORIES "${compiler_bin}" "${MONO_BIN}"
-    PRE_EXCLUDE_REGEXES "^api-ms-" "^ext-ms-"
+    PRE_EXCLUDE_REGEXES "^api-ms-" "^ext-ms-" ${system_libraries}
     RESOLVED_DEPENDENCIES_VAR dependencies UNRESOLVED_DEPENDENCIES_VAR missing
     CONFLICTING_DEPENDENCIES_PREFIX collision)
 foreach(name IN LISTS collision_FILENAMES)

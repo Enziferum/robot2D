@@ -45,6 +45,24 @@ class ReportTests(unittest.TestCase):
                               + '</failure></testcase></testsuite>')
         self.assertLess(len(text), 7000)
 
+    def test_examples_are_configured_only_when_their_tests_are_built(self):
+        for core_only in (False, True):
+            with self.subTest(core_only=core_only), tempfile.TemporaryDirectory() as directory:
+                args = ["ci.py", "--build-dir", directory, "--graphics"]
+                if core_only:
+                    args.append("--core-only")
+                with mock.patch.object(ci.sys, "argv", args), \
+                        mock.patch.dict(ci.os.environ, {"GITHUB_STEP_SUMMARY": ""}), \
+                        mock.patch.object(ci, "run", side_effect=[0, 7]) as run:
+                    self.assertEqual(ci.main(), 7)
+                configure, build = [call.args[0] for call in run.call_args_list]
+                enabled = "OFF" if core_only else "ON"
+                self.assertIn(f"-DRB2D_BUILD_CORE_EXAMPLES={enabled}", configure)
+                self.assertIn(f"-DRB2D_CORE_EXAMPLE_GRAPHICS_TESTS={enabled}", configure)
+                self.assertEqual("robot2D-game-states-test" in build, not core_only)
+                self.assertEqual("robot2D-game-states-graphics-test" in build, not core_only)
+                self.assertEqual("robot2D-core-imgui-smoke" in build, core_only)
+
     def test_build_failure_keeps_failure_status_and_summary(self):
         with tempfile.TemporaryDirectory() as directory:
             summary = Path(directory) / "github-summary.md"

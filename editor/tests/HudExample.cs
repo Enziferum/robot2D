@@ -1,6 +1,5 @@
 using robot2D;
 
-// Assign three TextComponent fields in Inspector. The example owns only its demo state.
 public sealed class HudExample : Entity
 {
     public TextComponent HealthLabel;

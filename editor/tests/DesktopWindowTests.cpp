@@ -432,6 +432,40 @@ namespace {
         GLFWwindow* m_foreign = nullptr;
     };
 
+    struct StopResult { int invalidCalls = 0; int cleanup = 0; int destroyed = 0; };
+    class StopApplication final : public Application {
+    public:
+        StopApplication(StopResult& result, int phase) : m_result(result), m_phase(phase) {
+        }
+        ~StopApplication() override {
+            ++m_result.destroyed;
+        }
+        void setup() override {
+        }
+        void handleMessages() override {
+            visit(0);
+        }
+        void update(float) override {
+            visit(1);
+        }
+        void guiUpdate(float) override {
+            visit(2);
+        }
+        void render() override {
+            visit(3);
+        }
+        void destroy() override {
+            ++m_result.cleanup;
+        }
+    private:
+        void visit(int phase) {
+            if(!m_running) ++m_result.invalidCalls;
+            if(phase == m_phase) m_running = false;
+        }
+        StopResult& m_result;
+        int m_phase;
+    };
+
     void engine() {
         for(int failure = 0; failure <= 6; ++failure) {
             EngineResult result;
@@ -449,6 +483,14 @@ namespace {
             require(result.cleanup == 1 && result.destructors == 1 && result.validContext,
                 "Engine failed to clean up exactly once with the window context current");
             require(glfwGetCurrentContext() == nullptr, "Engine retained its native window");
+        }
+        for(int phase = 0; phase < 4; ++phase) {
+            StopResult result;
+            Engine host;
+            host.run(std::make_unique<StopApplication>(result, phase),
+                EngineConfiguration({64, 64}, "stop callbacks", 1000));
+            require(result.invalidCalls == 0 && result.cleanup == 1 && result.destroyed == 1,
+                "Engine continued callbacks after stop or repeated shutdown");
         }
     }
 }

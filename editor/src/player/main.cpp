@@ -33,8 +33,10 @@ int playerMain(const std::vector<std::string>& args) {
         }
         robot2D::EngineConfiguration engineConfig;
         engineConfig.windowTitle = config.title; engineConfig.windowSize = config.size;
-        engineConfig.windowContext = {true, config.fullscreen, robot2D::WindowContext::RenderApi::OpenGL4_5,
-                                      robot2D::WindowContext::RenderDimensionType::TwoD};
+        engineConfig.windowContext = {true, config.fullscreen};
+#ifndef ROBOT2D_MACOS
+        engineConfig.windowContext.renderApi = robot2D::WindowContext::RenderApi::OpenGL4_5;
+#endif
         auto result = std::make_shared<editor::runtime::PlayerResult>();
         const auto engineResult = robot2D::runEngine(std::make_unique<editor::runtime::PlayerApplication>(config,
                 result),

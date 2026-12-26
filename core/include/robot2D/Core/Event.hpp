@@ -63,7 +63,6 @@ namespace robot2D {
         struct JoystickEvent { int joystickId{0}; bool isGamepad{false}; };
 
         struct Resized : SizeEvent {};
-        /// Physical pixels; Resized continues to describe logical client coordinates.
         struct FramebufferResized : SizeEvent {};
         struct ContentScaleChanged { float x{1.f}; float y{1.f}; };
         struct MinimizedChanged { bool minimized{false}; };

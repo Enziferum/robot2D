@@ -8,6 +8,8 @@
         #define NOMINMAX
     #endif
     #include <windows.h>
+#elif defined(__APPLE__)
+    #include <mach-o/dyld.h>
 #else
     #include <unistd.h>
 #endif
@@ -43,6 +45,13 @@ namespace editor::runtime {
         const auto length = GetModuleFileNameW(nullptr, buffer.data(), static_cast<DWORD>(buffer.size()));
         if(!length || length >= buffer.size()) throw std::runtime_error("Cannot determine player executable path");
         return fs::path(std::wstring(buffer.data(), length)).parent_path();
+#elif defined(__APPLE__)
+        uint32_t size = 0;
+        _NSGetExecutablePath(nullptr, &size);
+        std::string buffer(size, '\0');
+        if(!size || _NSGetExecutablePath(buffer.data(), &size) != 0)
+            throw std::runtime_error("Cannot determine player executable path");
+        return fs::canonical(buffer.c_str()).parent_path();
 #else
         std::array<char, 4096> buffer{};
         const auto length = readlink("/proc/self/exe", buffer.data(), buffer.size());
