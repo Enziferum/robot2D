@@ -1,5 +1,7 @@
 # Robot2D
 
+[Application callbacks, frame timing and migration](docs/application-loop.md)
+
 <img align="right" src="https://github.com/Enziferum/robot2D/blob/dev/logo/logo.png" alt="logo" width="128"/>
 
 Windows / Linux: ![Build Status](https://github.com/Enziferum/robot2D/actions/workflows/ci.yml/badge.svg) \

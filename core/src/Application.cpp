@@ -44,6 +44,24 @@ namespace robot2D {
     void Application::handleMessages() {
     }
 
+    void Application::resetFrameTime() noexcept {
+        m_resetFrameTime = true;
+    }
+
+    void Application::fixedUpdate(float stepSeconds) {
+        update(stepSeconds);
+    }
+
+    void Application::frameUpdate(float) {
+    }
+
+    void Application::render(float) {
+        render();
+    }
+
+    void Application::render() {
+    }
+
     void Application::update(float deltaTime) {
         (void)deltaTime;
     }

@@ -22,6 +22,7 @@
 #include <cstdio>
 #include <robot2D/Engine.hpp>
 #include <robot2D/Util/Logger.hpp>
+#include "FrameLoop.hpp"
 
 namespace robot2D {
     void robot2DInit() {
@@ -33,19 +34,19 @@ namespace robot2D {
     EngineConfiguration::EngineConfiguration() :
         windowSize{800, 600},
         windowTitle{"Robot2D Engine"},
-        maxFrameRate{60},
+        fixedUpdateRate{60},
         windowContext{WindowContext::Default} {
     }
 
     EngineConfiguration::EngineConfiguration(
         const vec2u& size,
         const std::string& title,
-        const int& FrameRate,
+        int rate,
         const WindowContext& Context) :
 
         windowSize{size},
         windowTitle{title},
-        maxFrameRate{FrameRate},
+        fixedUpdateRate{rate},
         windowContext{Context} {
     }
 
@@ -61,11 +62,12 @@ namespace robot2D {
     void Engine::run(Application::Ptr application,
         EngineConfiguration&& engineConfiguration) {
 
+        detail::FrameLoop loop(engineConfiguration.fixedUpdateRate, engineConfiguration.maxFixedStepsPerFrame);
         m_application = std::move(application);
 
-        RB_CORE_INFO("[Engine] Creating window; title='{}'; size={}x{}; frame_rate={}",
+        RB_CORE_INFO("[Engine] Creating window; title='{}'; size={}x{}; fixed_update_hz={}",
             engineConfiguration.windowTitle, engineConfiguration.windowSize.x,
-            engineConfiguration.windowSize.y, engineConfiguration.maxFrameRate);
+            engineConfiguration.windowSize.y, engineConfiguration.fixedUpdateRate);
 
         DesktopRuntime desktop;
         RenderWindow renderWindow{desktop, engineConfiguration.windowSize,
@@ -91,9 +93,6 @@ namespace robot2D {
             }
         } applicationLifetime{m_application, renderWindow};
 
-        float timePerFrame = 1.F / static_cast<float>(engineConfiguration.maxFrameRate);
-        float timeProcessed = 0.F;
-
         m_application -> setWindow(&renderWindow);
 
         RB_CORE_INFO("[Engine] Application setup started");
@@ -104,17 +103,7 @@ namespace robot2D {
             desktop.processEvents();
             m_application -> handleEventFrame(renderWindow.takeEvents(++eventFrame));
             if(!m_application -> isRunning() || !renderWindow.isOpen()) break;
-            float delta = m_frameClock.restart().asSeconds();
-            timeProcessed += delta;
-
-            while(timeProcessed >= timePerFrame) {
-                timeProcessed -= timePerFrame;
-                m_application -> handleMessages();
-                m_application -> update(timePerFrame);
-            }
-
-            m_application -> guiUpdate(delta);
-            m_application -> render();
+            loop.runFrame(*m_application, m_frameClock);
         }
 
         RB_CORE_INFO("[Engine] Main loop stopped; application_running={}; window_open={}",

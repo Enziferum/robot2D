@@ -7,6 +7,10 @@
 
 namespace robot2D {
 
+    namespace detail {
+        class FrameLoop;
+    }
+
     class Application {
     public:
         using Ptr = std::unique_ptr<Application>;
@@ -22,16 +26,23 @@ namespace robot2D {
         virtual void handleEventFrame(const FrameEvents& events);
         virtual void handleEvents(const robot2D::Event& event);
         virtual void handleMessages();
+        virtual void fixedUpdate(float stepSeconds);
+        virtual void frameUpdate(float elapsedSeconds);
+        virtual void render(float alpha);
+
         virtual void update(float deltaTime);
         virtual void guiUpdate(float deltaTime);
-        virtual void render() = 0;
+        virtual void render();
 
         bool isRunning() const;
     protected:
+        void resetFrameTime() noexcept;
         bool m_running;
         RenderWindow* m_window;
     private:
         friend class Engine;
+        friend class detail::FrameLoop;
+        bool m_resetFrameTime = false;
         void setWindow(RenderWindow* window);
     };
 

@@ -10,15 +10,16 @@ namespace robot2D {
     struct EngineConfiguration {
         EngineConfiguration();
         EngineConfiguration(const vec2u& size,
-                            const std::string& title,
-                            const int& maxFrameRate = 60,
-                            const WindowContext& windowContext = WindowContext::Default);
+            const std::string& title,
+            int fixedUpdateRate = 60,
+            const WindowContext& windowContext = WindowContext::Default);
 
         static EngineConfiguration Default;
 
         vec2u windowSize;
         std::string windowTitle;
-        int maxFrameRate;
+        int fixedUpdateRate;
+        unsigned maxFixedStepsPerFrame = 3;
         WindowContext windowContext;
     };
 
@@ -28,7 +29,7 @@ namespace robot2D {
         ~Engine() = default;
 
         void run(Application::Ptr application,
-                 EngineConfiguration&& engineConfiguration);
+            EngineConfiguration&& engineConfiguration);
     private:
         void setup();
     private:
@@ -39,18 +40,18 @@ namespace robot2D {
     void robot2DInit();
 
     int runEngine(Application::Ptr application,
-                  EngineConfiguration&& engineConfiguration = std::move(EngineConfiguration::Default));
+        EngineConfiguration&& engineConfiguration = std::move(EngineConfiguration::Default));
 
 #define ROBOT2D_RUN_ENGINE(AppClass, configuration) \
-    robot2D::robot2DInit();                                                \
-    AppClass::Ptr myApplication = std::make_unique<AppClass>(); \
-    return robot2D::runEngine(std::move(myApplication), std::move(configuration));
+        robot2D::robot2DInit();                                                \
+        AppClass::Ptr myApplication = std::make_unique<AppClass>(); \
+        return robot2D::runEngine(std::move(myApplication), std::move(configuration));
 
 #define ROBOT2D_MAIN(AppClass) \
-int main() {                   \
-    robot2D::robot2DInit();         \
-    AppClass::Ptr myApplication = std::make_unique<AppClass>(); \
-    return robot2D::runEngine(std::move(myApplication)); \
-}
+        int main() {                   \
+            robot2D::robot2DInit();         \
+            AppClass::Ptr myApplication = std::make_unique<AppClass>(); \
+            return robot2D::runEngine(std::move(myApplication)); \
+        }
 
 }
